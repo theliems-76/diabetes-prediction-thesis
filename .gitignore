@@ -1,0 +1,19 @@
+# --- Node.js (Backend) ---
+node_modules/
+npm-debug.log
+
+# --- Python (ML Service) ---
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# --- Environment Variables (BẢO MẬT) ---
+.env
+
+# --- OS Files ---
+.DS_Store
+Thumbs.db
+
+# --- IDE ---
+.vscode/

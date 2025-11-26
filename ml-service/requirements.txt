@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+scikit-learn
+pandas
+numpy
+joblib
+lightgbm
+imbalanced-learn
+pydantic
