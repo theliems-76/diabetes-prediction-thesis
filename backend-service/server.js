@@ -6,7 +6,7 @@ require('dotenv').config();
 
 // Import Routes
 const authRoutes = require('./routes/authRoutes'); // <-- THÊM DÒNG NÀY
-
+const healthRoutes = require('./routes/healthRoutes'); 
 const app = express();
 
 app.use(cors());
@@ -20,7 +20,7 @@ sequelize.sync({ alter: true })
 
 // --- Routes ---
 app.use('/api/auth', authRoutes); // <-- THÊM DÒNG NÀY (Tiền tố là /api/auth)
-
+app.use('/api/metrics', healthRoutes);
 app.get('/', (req, res) => {
     res.send('Backend Service is Running...');
 });
