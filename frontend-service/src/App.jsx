@@ -1,11 +1,13 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import DashboardPage from './pages/DashboardPage';
+import PredictionPage from './pages/PredictionPage';
+import HistoryPage from './pages/HistoryPage';
+import ProfilePage from './pages/ProfilePage';
+import MainLayout from './components/MainLayout'; // Import Layout
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
-// Component bảo vệ: Nếu chưa đăng nhập thì đá về trang Login
 const PrivateRoute = ({ children }) => {
     const token = localStorage.getItem('token');
     return token ? children : <Navigate to="/login" />;
@@ -16,21 +18,21 @@ function App() {
         <BrowserRouter>
             <ToastContainer position="top-right" autoClose={3000} />
             <Routes>
-                {/* Trang mặc định vào Login */}
-                <Route path="/" element={<Navigate to="/login" />} />
-                
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
-                
-                {/* Trang cần đăng nhập mới vào được */}
-                <Route 
-                    path="/dashboard" 
-                    element={
-                        <PrivateRoute>
-                            <DashboardPage />
-                        </PrivateRoute>
-                    } 
-                />
+
+                {/* Route dành cho người dùng đã đăng nhập */}
+                <Route path="/dashboard" element={<PrivateRoute><MainLayout /></PrivateRoute>}>
+                    {/* Khi vào /dashboard thì tự động vào trang predict */}
+                    <Route index element={<Navigate to="predict" />} />
+                    
+                    <Route path="predict" element={<PredictionPage />} />
+                    <Route path="history" element={<HistoryPage />} />
+                    <Route path="profile" element={<ProfilePage />} />
+                </Route>
+
+                {/* Redirect mặc định */}
+                <Route path="*" element={<Navigate to="/login" />} />
             </Routes>
         </BrowserRouter>
     );
