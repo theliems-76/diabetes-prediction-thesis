@@ -24,7 +24,11 @@ const User = sequelize.define('User', {
     },
     age: {
         type: DataTypes.INTEGER
-    }
+    },
+     avatar: {
+        type: DataTypes.STRING(255),
+        allowNull: true
+    },
 }, {
     tableName: 'users', // Tên bảng trong MySQL
     timestamps: true,   // Tự động quản lý created_at, updated_at

@@ -6,6 +6,7 @@ import HistoryPage from './pages/HistoryPage';
 import ProfilePage from './pages/ProfilePage';
 import MainLayout from './components/MainLayout'; // Import Layout
 import { ToastContainer } from 'react-toastify';
+import PatientsPage from './pages/doctor/PatientsPage';
 import 'react-toastify/dist/ReactToastify.css';
 
 const PrivateRoute = ({ children }) => {
@@ -29,6 +30,8 @@ function App() {
                     <Route path="predict" element={<PredictionPage />} />
                     <Route path="history" element={<HistoryPage />} />
                     <Route path="profile" element={<ProfilePage />} />
+                     {/* Route cho Bác sĩ */}
+                    <Route path="doctor/patients" element={<PatientsPage />} />
                 </Route>
 
                 {/* Redirect mặc định */}

@@ -1,86 +1,28 @@
-/* frontend-service/src/index.css */
+/* Import Tailwind v4 */
+@import "tailwindcss";
 
-/* 1. Cấu hình chung cho toàn trang */
+/* Import Plugin Forms (để dùng class form-input đẹp như Stitch AI) */
+@plugin "@tailwindcss/forms";
+
+/* Cấu hình Theme (Thay thế cho tailwind.config.js) */
+@theme {
+  /* 1. Định nghĩa Font */
+  --font-display: "Inter", sans-serif;
+
+  /* 2. Định nghĩa Màu sắc (Custom Colors) */
+  --color-primary: #0da2e7;
+  --color-primary-hover: #0b8ac4;
+  --color-background-light: #f5f7f8;
+  --color-background-dark: #101c22;
+  
+  /* Các màu Slate (Tailwind v4 có sẵn, nhưng nếu muốn chắc chắn thì giữ lại) */
+  /* Lưu ý: v4 đã có sẵn bảng màu đầy đủ, nên ta chỉ cần định nghĩa màu riêng của App */
+}
+
+/* Cấu hình Dark Mode (Sử dụng class 'dark' trên thẻ html) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Các style global khác nếu cần */
 body {
-  font-family: 'Segoe UI', 'Roboto', sans-serif;
-  background-color: #f0f2f5; /* Màu nền xám nhạt sang trọng */
-  margin: 0;
-  padding: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-}
-
-/* 2. Cái hộp (Card) chứa nội dung Login/Register */
-.container {
-  background-color: white;
-  padding: 40px;
-  border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); /* Đổ bóng nhẹ */
-  width: 100%;
-  max-width: 400px; /* Độ rộng tối đa */
-  text-align: center;
-}
-
-/* Tiêu đề */
-h2 {
-  color: #1a73e8;
-  margin-bottom: 20px;
-}
-
-/* 3. Ô nhập liệu (Input) */
-input {
-  width: 100%;
-  padding: 12px;
-  margin: 10px 0;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  box-sizing: border-box; /* Để padding không làm vỡ layout */
-  font-size: 16px;
-  transition: border 0.3s;
-}
-
-input:focus {
-  border-color: #1a73e8;
-  outline: none;
-}
-
-/* 4. Nút bấm (Button) */
-button {
-  width: 100%;
-  padding: 12px;
-  background-color: #1a73e8;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-  margin-top: 15px;
-  transition: background 0.3s;
-}
-
-button:hover {
-  background-color: #1557b0;
-}
-
-/* 5. Link chuyển trang */
-a {
-  color: #1a73e8;
-  text-decoration: none;
-}
-
-a:hover {
-  text-decoration: underline;
-}
-
-/* --- Style riêng cho Dashboard (để sau dùng) --- */
-.dashboard-container {
-  width: 90%;
-  max-width: 1000px;
-  background: white;
-  padding: 30px;
-  border-radius: 10px;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  @apply font-display bg-background-light dark:bg-background-dark;
 }

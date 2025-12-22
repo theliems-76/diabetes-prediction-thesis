@@ -3,34 +3,34 @@ import axiosClient from '../api/axiosClient';
 import { toast } from 'react-toastify';
 
 const PredictionPage = () => {
-    // 1. SỬA: Khởi tạo giá trị là chuỗi rỗng '' thay vì số 0
-    // Để ô input trống khi mới vào trang
     const [formData, setFormData] = useState({
-        pregnancies: '',
-        glucose: '',
-        blood_pressure: '',
-        skin_thickness: '',
-        insulin: '',
-        bmi: '',
-        dpf: '',
-        age: ''
+        pregnancies: '', glucose: '', blood_pressure: '', skin_thickness: '',
+        insulin: '', bmi: '', dpf: '', age: ''
     });
-
     const [prediction, setPrediction] = useState(null);
+    const [isLoading, setIsLoading] = useState(false);
 
-    // 2. SỬA: Hàm handleChange giữ nguyên giá trị nhập (không ép kiểu ngay)
-    // Để người dùng có thể xóa trắng ô input hoặc nhập số thập phân (ví dụ "25.")
     const handleChange = (e) => {
-        const { name, value } = e.target;
-        setFormData({
-            ...formData,
-            [name]: value // Giữ nguyên string từ input
-        });
+        setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
-    // Helper: Chuyển đổi data từ String sang Number để xử lý logic
-    const getNumericFormData = () => {
-        return {
+    const validateForm = (data) => {
+        const { glucose, bmi, age } = data;
+        if (!glucose || !bmi || !age) {
+            toast.warning("Vui lòng nhập Glucose, BMI và Tuổi!");
+            return false;
+        }
+        if (data.pregnancies < 0 || data.skin_thickness < 0 || data.insulin < 0 || data.dpf < 0) {
+            toast.warning("Chỉ số không được âm!");
+            return false;
+        }
+        return true;
+    };
+
+    const handlePredict = async (e) => {
+        e.preventDefault();
+        
+        const numericData = {
             pregnancies: parseFloat(formData.pregnancies) || 0,
             glucose: parseFloat(formData.glucose) || 0,
             blood_pressure: parseFloat(formData.blood_pressure) || 0,
@@ -40,171 +40,118 @@ const PredictionPage = () => {
             dpf: parseFloat(formData.dpf) || 0,
             age: parseFloat(formData.age) || 0,
         };
-    };
 
-    // 3. Hàm kiểm tra dữ liệu (Sử dụng dữ liệu đã chuyển sang số)
-    const validateForm = (data) => {
-        const { 
-            pregnancies, glucose, blood_pressure, 
-            skin_thickness, insulin, bmi, dpf, age 
-        } = data;
-
-        // Kiểm tra nếu người dùng để trống (trường hợp chưa nhập gì)
-        // Chúng ta kiểm tra trên state gốc (formData) xem có rỗng không
-        if (formData.glucose === '' || formData.bmi === '' || formData.age === '') {
-             toast.warning("Vui lòng nhập đầy đủ các chỉ số quan trọng!");
-             return false;
-        }
-
-        // Kiểm tra số âm
-        if (
-            pregnancies < 0 || glucose < 0 || blood_pressure < 0 || 
-            skin_thickness < 0 || insulin < 0 || bmi < 0 || dpf < 0 || age < 0
-        ) {
-            toast.warning("Các chỉ số không được là số âm!");
-            return false;
-        }
-
-        // Kiểm tra các chỉ số sinh tồn bắt buộc > 0
-        if (glucose === 0 || blood_pressure === 0 || bmi === 0 || age === 0) {
-            toast.warning("Glucose, Huyết áp, BMI và Tuổi phải lớn hơn 0!");
-            return false;
-        }
-
-        if (age > 120) {
-            toast.warning("Tuổi không hợp lệ (quá cao)!");
-            return false;
-        }
-
-        return true;
-    };
-
-    // 4. Hàm xử lý khi bấm nút Dự đoán
-    const handlePredict = async (e) => {
-        e.preventDefault();
-        
-        // Chuyển đổi dữ liệu sang số trước khi xử lý
-        const numericData = getNumericFormData();
-
-        // Gọi hàm validate với dữ liệu số
         if (!validateForm(numericData)) return;
 
+        setIsLoading(true);
         try {
-            // Gửi dữ liệu số lên Backend
             const res = await axiosClient.post('/metrics', numericData);
-            
-            const resultData = res.data.data;
-            
             setPrediction({
-                result: resultData.prediction_result,
-                prob: resultData.prediction_probability
+                result: res.data.data.prediction_result,
+                prob: res.data.data.prediction_probability
             });
-            
-            toast.success("Dự đoán thành công!");
+            toast.success("Phân tích hoàn tất!");
         } catch (error) {
-            const errorMsg = error.response?.data?.error || error.message;
-            toast.error("Lỗi khi dự đoán: " + errorMsg);
+            toast.error("Lỗi: " + (error.response?.data?.error || error.message));
+        } finally {
+            setIsLoading(false);
         }
     };
 
     return (
-        <div className="page-card">
-            <h2 className="page-title">🩺 Nhập chỉ số sức khỏe</h2>
-            
-            <form onSubmit={handlePredict}>
-                <div className="grid-form">
-                    {/* Hàng 1 */}
-                    <div>
-                        <label>Số lần mang thai:</label>
-                        <input 
-                            name="pregnancies" type="number" placeholder="0"
-                            value={formData.pregnancies} onChange={handleChange} 
-                        />
-                    </div>
-                    <div>
-                        <label>Glucose (mg/dL) <span style={{color:'red'}}>*</span>:</label>
-                        <input 
-                            name="glucose" type="number" placeholder="VD: 120"
-                            value={formData.glucose} onChange={handleChange} 
-                        />
+        <div className="mx-auto w-full max-w-5xl p-6 lg:p-10 flex flex-col gap-8">
+            <div className="flex flex-col gap-2">
+                <h3 className="text-2xl font-bold text-slate-900 dark:text-white">Phân tích dự đoán</h3>
+                <p className="text-slate-500 dark:text-slate-400 max-w-2xl">Nhập các chỉ số chẩn đoán. AI sẽ ước tính xác suất khởi phát bệnh tiểu đường.</p>
+            </div>
+
+            {/* FORM CARD */}
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800 dark:shadow-none">
+                <form onSubmit={handlePredict} className="flex flex-col gap-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                        {/* Input Helper Component */}
+                        <InputGroup label="Số lần mang thai" icon="child_care" name="pregnancies" val={formData.pregnancies} onChange={handleChange} placeholder="0" />
+                        <InputGroup label="Glucose (mg/dL)" icon="water_drop" name="glucose" val={formData.glucose} onChange={handleChange} placeholder="VD: 120" required />
+                        <InputGroup label="Huyết áp (mm Hg)" icon="monitor_heart" name="blood_pressure" val={formData.blood_pressure} onChange={handleChange} placeholder="VD: 70" />
+                        <InputGroup label="Độ dày da (mm)" icon="layers" name="skin_thickness" val={formData.skin_thickness} onChange={handleChange} placeholder="VD: 20" />
+                        <InputGroup label="Insulin (mu U/ml)" icon="vaccines" name="insulin" val={formData.insulin} onChange={handleChange} placeholder="VD: 79" />
+                        <InputGroup label="BMI (kg/m²)" icon="monitor_weight" name="bmi" val={formData.bmi} onChange={handleChange} step="0.1" placeholder="VD: 25.5" required />
+                        <InputGroup label="Diabetes Pedigree Function" icon="account_tree" name="dpf" val={formData.dpf} onChange={handleChange} step="0.001" placeholder="VD: 0.5" />
+                        <InputGroup label="Tuổi (năm)" icon="calendar_month" name="age" val={formData.age} onChange={handleChange} placeholder="VD: 30" required />
                     </div>
 
-                    {/* Hàng 2 */}
-                    <div>
-                        <label>Huyết áp (mm Hg) <span style={{color:'red'}}>*</span>:</label>
-                        <input 
-                            name="blood_pressure" type="number" placeholder="VD: 70"
-                            value={formData.blood_pressure} onChange={handleChange} 
-                        />
+                    <div className="flex items-center justify-end pt-4 border-t border-slate-100 dark:border-slate-700">
+                        <button 
+                            type="submit" 
+                            disabled={isLoading}
+                            className="group relative flex w-full md:w-auto min-w-[200px] justify-center items-center gap-2 rounded-xl bg-primary px-8 py-3.5 text-base font-semibold text-white shadow-lg shadow-primary/25 transition-all hover:bg-sky-500 hover:shadow-primary/40 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-70 dark:focus:ring-offset-slate-900"
+                        >
+                            <span>{isLoading ? "Đang phân tích..." : "Phân tích rủi ro"}</span>
+                            {!isLoading && <span className="material-symbols-outlined transition-transform group-hover:translate-x-1">arrow_forward</span>}
+                            {isLoading && (
+                                <svg className="animate-spin h-5 w-5 text-white" fill="none" viewBox="0 0 24 24">
+                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                                    <path className="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" fill="currentColor"></path>
+                                </svg>
+                            )}
+                        </button>
                     </div>
-                    <div>
-                        <label>Độ dày da (mm):</label>
-                        <input 
-                            name="skin_thickness" type="number" placeholder="VD: 20"
-                            value={formData.skin_thickness} onChange={handleChange} 
-                        />
-                    </div>
+                </form>
+            </div>
 
-                    {/* Hàng 3 */}
-                    <div>
-                        <label>Insulin (mu U/ml):</label>
-                        <input 
-                            name="insulin" type="number" placeholder="VD: 79"
-                            value={formData.insulin} onChange={handleChange} 
-                        />
-                    </div>
-                    <div>
-                        <label>BMI (kg/m²) <span style={{color:'red'}}>*</span>:</label>
-                        <input 
-                            name="bmi" type="number" step="0.1" placeholder="VD: 25.5"
-                            value={formData.bmi} onChange={handleChange} 
-                        />
-                    </div>
-
-                    {/* Hàng 4 */}
-                    <div>
-                        <label>Diabetes Pedigree Function:</label>
-                        <input 
-                            name="dpf" type="number" step="0.001" placeholder="VD: 0.5"
-                            value={formData.dpf} onChange={handleChange} 
-                        />
-                    </div>
-                    <div>
-                        <label>Tuổi <span style={{color:'red'}}>*</span>:</label>
-                        <input 
-                            name="age" type="number" placeholder="VD: 30"
-                            value={formData.age} onChange={handleChange} 
-                        />
-                    </div>
-                </div>
-
-                <button type="submit" style={{marginTop: '20px'}}>
-                    🔍 PHÂN TÍCH NGAY
-                </button>
-            </form>
-
-            {/* Hiển thị Kết quả nếu có */}
+            {/* RESULT CARD */}
             {prediction && (
-                <div className={`result-box ${prediction.result === 1 ? 'danger' : 'safe'}`}>
-                    {prediction.result === 1 ? (
-                        <div>
-                            ⚠️ <strong>CẢNH BÁO: NGUY CƠ CAO</strong> <br/>
-                            <small>Hệ thống dự đoán bạn có khả năng mắc tiểu đường.</small>
-                            <br/>
-                            <small>Xác suất: {(prediction.prob * 100).toFixed(2)}%</small>
+                <div className={`relative overflow-hidden rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700 animate-fade-in-up`}>
+                    <div className={`absolute left-0 top-0 h-full w-2 ${prediction.result === 1 ? 'bg-red-500' : 'bg-green-500'}`}></div>
+                    <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 p-6 pl-8">
+                        <div className="flex items-start gap-4">
+                            <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${prediction.result === 1 ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>
+                                <span className="material-symbols-outlined text-[32px]">
+                                    {prediction.result === 1 ? 'warning' : 'check_circle'}
+                                </span>
+                            </div>
+                            <div className="flex flex-col">
+                                <h4 className="text-lg font-bold text-slate-900 dark:text-white">
+                                    {prediction.result === 1 ? 'Phát hiện Rủi ro Cao' : 'Rủi ro Thấp - An toàn'}
+                                </h4>
+                                <p className="text-sm text-slate-500 dark:text-slate-400">
+                                    {prediction.result === 1 
+                                        ? 'Các chỉ số cho thấy nguy cơ mắc tiểu đường loại 2. Vui lòng tham khảo ý kiến bác sĩ.' 
+                                        : 'Các chỉ số sức khỏe của bạn đang ở mức ổn định.'}
+                                </p>
+                            </div>
                         </div>
-                    ) : (
-                        <div>
-                            ✅ <strong>AN TOÀN: NGUY CƠ THẤP</strong> <br/>
-                            <small>Các chỉ số của bạn đang ở mức ổn định.</small>
-                            <br/>
-                            <small>Xác suất: {(prediction.prob * 100).toFixed(2)}%</small>
+                        <div className="flex items-center gap-6 w-full md:w-auto justify-between md:justify-end">
+                            <div className="flex flex-col items-end">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Xác suất</span>
+                                <span className="text-4xl font-black tracking-tight text-slate-900 dark:text-white">
+                                    {(prediction.prob * 100).toFixed(1)}%
+                                </span>
+                            </div>
                         </div>
-                    )}
+                    </div>
                 </div>
             )}
         </div>
     );
 };
+
+// Component con để render Input cho gọn code
+const InputGroup = ({ label, icon, name, val, onChange, placeholder, type="number", step, required }) => (
+    <div className="group flex flex-col gap-2">
+        <label className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+            {label} {required && <span className="text-red-500">*</span>}
+        </label>
+        <div className="relative transition-all duration-200 focus-within:scale-[1.01]">
+            <div className="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400 group-focus-within:text-primary">
+                <span className="material-symbols-outlined">{icon}</span>
+            </div>
+            <input 
+                className="block w-full rounded-xl border border-slate-200 bg-slate-50 p-3 pl-11 text-sm font-medium text-slate-900 placeholder-slate-400 shadow-sm focus:border-primary focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-700 dark:bg-slate-900/50 dark:text-white dark:placeholder-slate-500 dark:focus:border-primary transition-colors"
+                type={type} name={name} value={val} onChange={onChange} placeholder={placeholder} step={step}
+            />
+        </div>
+    </div>
+);
 
 export default PredictionPage;
